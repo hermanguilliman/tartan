@@ -539,8 +539,11 @@
         }
 
         var sz = calcPreviewSize();
-        canvasEl.width = sz.w;
-        canvasEl.height = sz.h;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasEl.width = Math.round(sz.w * dpr);
+        canvasEl.height = Math.round(sz.h * dpr);
+        canvasEl.style.width = sz.w + "px";
+        canvasEl.style.height = sz.h + "px";
 
         if (containerEl) {
             containerEl.classList.remove("device-phone", "device-desktop");
@@ -687,6 +690,9 @@
                 if (sizeEl && sizeLabel) {
                     sizeEl.value = entry.size;
                     sizeLabel.textContent = entry.size;
+                }
+                if (toneEl) {
+                    toneEl.value = entry.historical ? "historical" : "any";
                 }
                 if (tcInput) tcInput.value = settToTCString(currentTokens);
 
@@ -876,10 +882,26 @@
                     ".png";
             }
 
-            var a = document.createElement("a");
-            a.download = filename;
-            a.href = offscreenCanvas.toDataURL("image/png");
-            a.click();
+            if (offscreenCanvas.toBlob) {
+                offscreenCanvas.toBlob(function (blob) {
+                    if (!blob) return;
+                    var blobUrl = URL.createObjectURL(blob);
+                    var a = document.createElement("a");
+                    a.download = filename;
+                    a.href = blobUrl;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(function () {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(blobUrl);
+                    }, 1000);
+                }, "image/png");
+            } else {
+                var a = document.createElement("a");
+                a.download = filename;
+                a.href = offscreenCanvas.toDataURL("image/png");
+                a.click();
+            }
         });
     }
 
@@ -889,8 +911,11 @@
         resizeTimer = setTimeout(function () {
             if (!currentTokens || !offscreenCanvas || !canvasEl) return;
             var sz = calcPreviewSize();
-            canvasEl.width = sz.w;
-            canvasEl.height = sz.h;
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvasEl.width = Math.round(sz.w * dpr);
+            canvasEl.height = Math.round(sz.h * dpr);
+            canvasEl.style.width = sz.w + "px";
+            canvasEl.style.height = sz.h + "px";
             drawSmooth(offscreenCanvas, canvasEl);
         }, 150);
     });
@@ -904,6 +929,7 @@
         if (tcInput) tcInput.value = settToTCString(currentTokens);
         if (sizeEl) sizeEl.value = currentSize;
         if (sizeLabel) sizeLabel.textContent = currentSize;
+        if (toneEl) toneEl.value = last.historical ? "historical" : "any";
 
         rebuildPatterns();
 

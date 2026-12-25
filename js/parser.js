@@ -1,28 +1,31 @@
 function parseThreadCount(str) {
+    if (!str || typeof str !== "string") return null;
     str = str.replace(/…|\.\.\./g, "").trim();
 
+    var re = /([A-Za-z]{1,2})\s*\/\s*(\d+)|([A-Za-z]{1,2})\s*(\d+)/g;
     var tokens = [];
-    var re = /([A-Z]{1,2})\/(\d+)|([A-Z]{1,2})(\d+)/gi;
     var m;
+
     while ((m = re.exec(str)) !== null) {
         if (m[1]) {
             tokens.push({
                 code: m[1].toUpperCase(),
-                count: parseInt(m[2]),
+                count: parseInt(m[2], 10),
                 pivot: true,
             });
         } else {
             tokens.push({
                 code: m[3].toUpperCase(),
-                count: parseInt(m[4]),
+                count: parseInt(m[4], 10),
                 pivot: false,
             });
         }
     }
+
     if (tokens.length < 2) return null;
 
     for (var i = 0; i < tokens.length; i++) {
-        if (!PALETTE[tokens[i].code]) return null;
+        if (!PALETTE[tokens[i].code] || tokens[i].count <= 0) return null;
     }
     return tokens;
 }
@@ -43,17 +46,11 @@ function buildPatternFromTokens(tokens, paletteMap) {
 
     var hasPivots = tokens[0].pivot || tokens[tokens.length - 1].pivot;
 
-    if (hasPivots) {
-        var half = [];
-        for (var i = 0; i < tokens.length; i++) {
-            var t = tokens[i];
-            var col = getColorForToken(t);
-            var w = t.pivot ? Math.max(1, Math.round(t.count / 2)) : t.count;
-            for (var j = 0; j < w; j++) half.push(col);
-        }
-
-        var mirror = half.slice(0, -1).reverse().slice(0, -1);
-        return half.concat(mirror);
+    if (hasPivots && tokens.length >= 2) {
+        var forward = expand(tokens);
+        var middleTokens = tokens.slice(1, tokens.length - 1).reverse();
+        var backward = expand(middleTokens);
+        return forward.concat(backward);
     } else {
         return expand(tokens);
     }

@@ -93,8 +93,8 @@ body {
     letter-spacing: 0.02em;
     color: var(--text-primary);
     background: var(--black);
-    height: 100dvh;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
