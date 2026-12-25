@@ -1,4 +1,4 @@
-var CACHE = "tartan-v6";
+var CACHE = "tartan-v7";
 
 var CORE_ASSETS = [
     "./",
@@ -55,24 +55,36 @@ self.addEventListener("activate", function (e) {
 });
 
 self.addEventListener("fetch", function (e) {
-    if (!e.request.url.startsWith(self.location.origin)) {
+    if (!e.request.url.startsWith(self.location.origin) || e.request.method !== "GET") {
+        return;
+    }
+
+    if (e.request.url.indexOf("/assets/") !== -1) {
+        e.respondWith(
+            caches.match(e.request).then(function (cached) {
+                return cached || fetch(e.request).then(function (res) {
+                    if (res && res.status === 200) {
+                        var copy = res.clone();
+                        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+                    }
+                    return res;
+                });
+            })
+        );
         return;
     }
 
     e.respondWith(
-        caches.match(e.request).then(function (cachedResponse) {
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-            return fetch(e.request).then(function (networkResponse) {
-                if (networkResponse && networkResponse.status === 200) {
-                    var responseClone = networkResponse.clone();
-                    caches.open(CACHE).then(function (cache) {
-                        cache.put(e.request, responseClone);
-                    });
+        fetch(e.request)
+            .then(function (res) {
+                if (res && res.status === 200) {
+                    var copy = res.clone();
+                    caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
                 }
-                return networkResponse;
-            });
-        })
+                return res;
+            })
+            .catch(function () {
+                return caches.match(e.request);
+            })
     );
 });

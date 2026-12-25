@@ -426,20 +426,22 @@ function drawSeamlessTile(warpPattern, weftPattern, useTexture, threadStyle) {
     return canvas;
 }
 
-function generateTartanSVG(tokens, paletteMap, useTexture) {
+function generateTartanSVG(tokens, paletteMap, useTexture, weftOverride) {
     var fullWarp = buildPatternFromTokens(tokens, paletteMap);
-    var fullWeft = fullWarp;
-    var len = fullWarp.length;
-    var tileX = useTexture ? getLCM(len, 4) : len;
-    var tileY = tileX;
+    var fullWeft = weftOverride || fullWarp;
+    var tileX = useTexture ? getLCM(fullWarp.length, 4) : fullWarp.length;
+    var tileY = useTexture ? getLCM(fullWeft.length, 4) : fullWeft.length;
 
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + tileX + ' ' + tileY + '" width="512" height="512">';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + tileX + ' ' + tileY + '" width="' + tileX + '" height="' + tileY + '" shape-rendering="crispEdges">';
     if (useTexture) {
         svg += '<defs>';
         svg += '<pattern id="twill" width="4" height="4" patternUnits="userSpaceOnUse">';
-        svg += '<rect width="4" height="4" fill="#ffffff"/>';
-        svg += '<rect x="2" y="0" width="2" height="2" fill="#000000" fill-opacity="0.88"/>';
-        svg += '<rect x="0" y="2" width="2" height="2" fill="#000000" fill-opacity="0.88"/>';
+        svg += '<rect width="4" height="4" fill="#1f1f1f"/>';
+        svg += '<rect x="2" y="0" width="2" height="1" fill="#e0e0e0"/>';
+        svg += '<rect x="1" y="1" width="2" height="1" fill="#e0e0e0"/>';
+        svg += '<rect x="0" y="2" width="2" height="1" fill="#e0e0e0"/>';
+        svg += '<rect x="0" y="3" width="1" height="1" fill="#e0e0e0"/>';
+        svg += '<rect x="3" y="3" width="1" height="1" fill="#e0e0e0"/>';
         svg += '</pattern>';
         svg += '<mask id="twillMask">';
         svg += '<rect width="' + tileX + '" height="' + tileY + '" fill="url(#twill)"/>';
@@ -447,61 +449,55 @@ function generateTartanSVG(tokens, paletteMap, useTexture) {
         svg += '</defs>';
     }
 
-    var curColorKey = null;
+    var curColor = null;
     var startX = 0;
-    var currentRunWidth = 0;
+    var runW = 0;
 
     function flushWarpRun() {
-        if (currentRunWidth > 0 && curColorKey) {
-            var col = paletteMap[curColorKey] || [128, 128, 128];
-            var hex = "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
-            svg += '<rect x="' + startX + '" y="0" width="' + currentRunWidth + '" height="' + tileY + '" fill="' + hex + '"/>';
+        if (runW > 0 && curColor) {
+            svg += '<rect x="' + startX + '" y="0" width="' + runW + '" height="' + tileY + '" fill="rgb(' + curColor + ')"/>';
         }
     }
 
     for (var x = 0; x < tileX; x++) {
-        var cKey = fullWarp[x % fullWarp.length];
-        var colorKey = cKey[0] + "," + cKey[1] + "," + cKey[2];
-        if (colorKey !== curColorKey) {
+        var c = fullWarp[x % fullWarp.length];
+        var key = c[0] + "," + c[1] + "," + c[2];
+        if (key !== curColor) {
             flushWarpRun();
-            curColorKey = colorKey;
+            curColor = key;
             startX = x;
-            currentRunWidth = 1;
+            runW = 1;
         } else {
-            currentRunWidth++;
+            runW++;
         }
     }
     flushWarpRun();
 
     svg += '<g' + (useTexture ? ' mask="url(#twillMask)"' : '') + '>';
-    var curWeftColorKey = null;
+    var curWeftColor = null;
     var startY = 0;
-    var currentWeftRunHeight = 0;
+    var runH = 0;
 
     function flushWeftRun() {
-        if (currentWeftRunHeight > 0 && curWeftColorKey) {
-            var colW = paletteMap[curWeftColorKey] || [128, 128, 128];
-            var hexW = "rgb(" + colW[0] + "," + colW[1] + "," + colW[2] + ")";
-            svg += '<rect x="0" y="' + startY + '" width="' + tileX + '" height="' + currentWeftRunHeight + '" fill="' + hexW + '" fill-opacity="' + (useTexture ? "1.0" : "0.5") + '"/>';
+        if (runH > 0 && curWeftColor) {
+            svg += '<rect x="0" y="' + startY + '" width="' + tileX + '" height="' + runH + '" fill="rgb(' + curWeftColor + ')"' + (useTexture ? '' : ' fill-opacity="0.5"') + '/>';
         }
     }
 
     for (var y = 0; y < tileY; y++) {
-        var cW = fullWeft[y % fullWeft.length];
-        var colorKeyW = cW[0] + "," + cW[1] + "," + cW[2];
-        if (colorKeyW !== curWeftColorKey) {
+        var cw = fullWeft[y % fullWeft.length];
+        var keyW = cw[0] + "," + cw[1] + "," + cw[2];
+        if (keyW !== curWeftColor) {
             flushWeftRun();
-            curWeftColorKey = colorKeyW;
+            curWeftColor = keyW;
             startY = y;
-            currentWeftRunHeight = 1;
+            runH = 1;
         } else {
-            currentWeftRunHeight++;
+            runH++;
         }
     }
     flushWeftRun();
-    svg += '</g>';
-
-    svg += '</svg>';
+    svg += '</g></svg>';
     return svg;
 }
 
