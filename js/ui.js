@@ -920,28 +920,291 @@
         }, 150);
     });
 
-    if (history.length > 0) {
-        var last = history[0];
+    // URL state sync & deep linking helpers
+    var currentSeedText = "";
 
-        currentTokens = deepCopyTokens(last.tokens);
-        currentHistorical = last.historical;
-        currentSize = last.size || 768;
+    function updateURLState() {
+        if (!currentTokens) return;
+        var params = new URLSearchParams();
+        params.set("tc", settToTCString(currentTokens));
+        if (toneEl && toneEl.value) params.set("tone", toneEl.value);
+        if (textureEl) params.set("tex", textureEl.checked ? "1" : "0");
+        if (warpweftEl) params.set("ww", warpweftEl.checked ? "1" : "0");
+        if (threadStyleEl) params.set("style", threadStyleEl.value);
+        if (densityEl) params.set("dens", densityEl.value);
+        if (currentSeedText) params.set("seed", currentSeedText);
+        if (currentSize) params.set("size", currentSize);
+        if (currentMode) params.set("mode", currentMode);
+
+        var newUrl = window.location.pathname + "?" + params.toString();
+        history.replaceState(null, "", newUrl);
+    }
+
+    function generateBySeed(seedStr) {
+        currentSeedText = seedStr.trim();
+        var rng = createSeededRNG(currentSeedText);
+        var domKeys = Object.keys(DOM_GROUPS);
+        var domKey = pick(domKeys, rng);
+        var toneKeys = ["any", "dark", "light", "historical", "modern"];
+        var toneKey = pick(toneKeys, rng);
+
+        if (toneEl) toneEl.value = toneKey;
+        if (dominantEl) dominantEl.value = domKey;
+
+        var result = generateSett(domKey, toneKey, rng);
+        currentTokens = result.tokens;
+        currentHistorical = result.historical;
+
         if (tcInput) tcInput.value = settToTCString(currentTokens);
-        if (sizeEl) sizeEl.value = currentSize;
-        if (sizeLabel) sizeLabel.textContent = currentSize;
-        if (toneEl) toneEl.value = last.historical ? "historical" : "any";
+        if (tcError) tcError.classList.remove("show");
 
-        rebuildPatterns();
+        currentPaletteMap = generateTartanPalette(currentTokens, currentHistorical, rng);
+        var pattern = buildPatternFromTokens(currentTokens, currentPaletteMap);
+        var weftPattern = pattern;
+        if (warpweftEl && warpweftEl.checked) {
+            var offset = Math.floor(rand(pattern.length * 0.2, pattern.length * 0.5, rng));
+            weftPattern = pattern.slice(offset).concat(pattern.slice(0, offset));
+        }
+        cachedWarp = pattern;
+        cachedWeft = weftPattern;
+
+        var seedBadge = document.getElementById("seedWordBadge");
+        if (seedBadge) {
+            var matchedName = findClanByTokens(currentTokens);
+            if (!matchedName) {
+                seedBadge.textContent = "По слову: «" + currentSeedText + "»";
+                seedBadge.style.display = "block";
+            } else {
+                seedBadge.style.display = "none";
+            }
+        }
 
         setLoading(true);
         setTimeout(function () {
             doRender();
             updateUI(currentTokens);
-            renderHistory(0);
+            addToHistory(currentTokens, currentHistorical);
             setLoading(false);
+            updateURLState();
         }, 10);
-    } else {
-        generate();
+    }
+
+    var seedBtn = document.getElementById("seedBtn");
+    var seedInput = document.getElementById("seedInput");
+    if (seedBtn && seedInput) {
+        var triggerSeedGen = function () {
+            var val = seedInput.value.trim();
+            if (val) generateBySeed(val);
+        };
+        seedBtn.addEventListener("click", triggerSeedGen);
+        seedInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                triggerSeedGen();
+            }
+        });
+    }
+
+    var shareLinkBtn = document.getElementById("shareLinkBtn");
+    if (shareLinkBtn) {
+        shareLinkBtn.addEventListener("click", function () {
+            updateURLState();
+            var url = window.location.href;
+            navigator.clipboard.writeText(url).then(function () {
+                var orig = shareLinkBtn.textContent;
+                shareLinkBtn.textContent = "✓ Скопировано";
+                setTimeout(function () {
+                    shareLinkBtn.textContent = orig;
+                }, 2000);
+            }).catch(function () {
+                prompt("Скопируйте ссылку:", url);
+            });
+        });
+    }
+
+    // Palette swatch hex copy & CSS generator
+    if (paletteRow) {
+        paletteRow.addEventListener("click", function (e) {
+            var swatch = e.target.closest(".swatch");
+            if (!swatch) return;
+            var rgb = swatch.style.background;
+            navigator.clipboard.writeText(rgb).then(function () {
+                var origTitle = swatch.title;
+                swatch.title = "Скопировано!";
+                setTimeout(function () { swatch.title = origTitle; }, 1500);
+            });
+        });
+    }
+
+    // Catalog modal implementation
+    var catalogModalBtn = document.getElementById("catalogModalBtn");
+    if (catalogModalBtn) {
+        catalogModalBtn.addEventListener("click", function () {
+            openCatalogModal();
+        });
+    }
+
+    function openCatalogModal() {
+        var oldDlg = document.getElementById("catalogDialog");
+        if (oldDlg) oldDlg.remove();
+
+        var dlg = document.createElement("dialog");
+        dlg.className = "hub-dialog";
+        dlg.id = "catalogDialog";
+        dlg.setAttribute("aria-labelledby", "catalogTitle");
+
+        var head = document.createElement("div");
+        head.className = "hub-dialog__head";
+        head.innerHTML = '<span class="hub-dialog__title" id="catalogTitle">Каталог клановых тартанов</span><button type="button" class="hub-dialog__close" aria-label="Закрыть">✕</button>';
+        
+        var body = document.createElement("div");
+        body.className = "hub-dialog__body";
+
+        var searchInput = document.createElement("input");
+        searchInput.type = "text";
+        searchInput.placeholder = "Поиск по названию или описанию...";
+        searchInput.style.cssText = "font-family: var(--font-body); font-size: 0.9375rem; font-weight: 500; color: var(--text-primary); background: var(--surface-raised); border: 1px solid var(--border-visible); border-radius: var(--radius-xs); padding: 8px 12px; width: 100%; outline: none; margin-bottom: 12px;";
+
+        var grid = document.createElement("div");
+        grid.style.cssText = "display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; max-height: 55vh; overflow-y: auto; padding-right: 4px;";
+
+        function renderCards(filterText) {
+            grid.innerHTML = "";
+            var query = (filterText || "").toLowerCase();
+            CLANS.forEach(function (clan) {
+                if (query && clan.name.toLowerCase().indexOf(query) === -1 && (!clan.desc || clan.desc.toLowerCase().indexOf(query) === -1)) {
+                    return;
+                }
+                var card = document.createElement("div");
+                card.className = "hub-link-card";
+                card.style.cursor = "pointer";
+
+                var parsed = parseThreadCount(clan.tc);
+                var thumbUrl = "";
+                if (parsed) {
+                    try {
+                        var pal = generateTartanPalette(parsed, true);
+                        var pat = buildPatternFromTokens(parsed, pal);
+                        var mCanv = document.createElement("canvas");
+                        mCanv.width = mCanv.height = 54;
+                        drawTartan(mCanv, pat, pat, false, { pixelScale: 1 });
+                        thumbUrl = mCanv.toDataURL();
+                    } catch (err) {}
+                }
+
+                card.innerHTML = '<div style="display:flex; gap:8px; align-items:center;">' +
+                    (thumbUrl ? '<img src="' + thumbUrl + '" style="width:40px; height:40px; border-radius:4px; object-fit:cover; flex-shrink:0;" />' : '') +
+                    '<div><b>' + clan.name + '</b><span style="font-size:10px; opacity:0.6;">' + (clan.category || "Клановый") + '</span></div></div>' +
+                    '<span style="margin-top:4px;">' + (clan.desc || clan.tc) + '</span>';
+
+                card.addEventListener("click", function () {
+                    currentTokens = parseThreadCount(clan.tc);
+                    currentHistorical = true;
+                    if (toneEl) toneEl.value = "historical";
+                    if (tcInput) tcInput.value = clan.tc;
+                    currentSeedText = "";
+                    var seedBadge = document.getElementById("seedWordBadge");
+                    if (seedBadge) seedBadge.style.display = "none";
+                    rebuildPatterns();
+                    renderNow();
+                    updateUI(currentTokens);
+                    addToHistory(currentTokens, currentHistorical);
+                    updateURLState();
+                    dlg.close();
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        renderCards("");
+        searchInput.addEventListener("input", function () {
+            renderCards(searchInput.value);
+        });
+
+        body.appendChild(searchInput);
+        body.appendChild(grid);
+        dlg.appendChild(head);
+        dlg.appendChild(body);
+        document.body.appendChild(dlg);
+
+        head.querySelector("button").addEventListener("click", function () { dlg.close(); });
+        dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+        dlg.showModal();
+    }
+
+    // Export seamless tile & SVG & PBR buttons
+    var exportSeamlessBtn = document.getElementById("exportSeamlessBtn");
+    if (exportSeamlessBtn) {
+        exportSeamlessBtn.addEventListener("click", function () {
+            if (!currentTokens) return;
+            var useTex = textureEl ? textureEl.checked : true;
+            var thStyle = threadStyleEl ? threadStyleEl.value : "classic";
+            var tileCanvas = drawSeamlessTile(cachedWarp, cachedWeft, useTex, thStyle);
+            var dims = calcSeamlessDimensions(cachedWarp, cachedWeft, useTex);
+            var filename = "tartan_tile_" + dims.w + "x" + dims.h + ".png";
+            tileCanvas.toBlob(function (blob) {
+                if (!blob) return;
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.download = filename;
+                a.href = url;
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            }, "image/png");
+        });
+    }
+
+    var exportSvgBtn = document.getElementById("exportSvgBtn");
+    if (exportSvgBtn) {
+        exportSvgBtn.addEventListener("click", function () {
+            if (!currentTokens || !currentPaletteMap) return;
+            var useTex = textureEl ? textureEl.checked : true;
+            var svgCode = generateTartanSVG(currentTokens, currentPaletteMap, useTex);
+            var blob = new Blob([svgCode], { type: "image/svg+xml;charset=utf-8" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.download = "tartan_" + Date.now() + ".svg";
+            a.href = url;
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
+    }
+
+    var exportNormalBtn = document.getElementById("exportNormalBtn");
+    if (exportNormalBtn) {
+        exportNormalBtn.addEventListener("click", function () {
+            if (!currentTokens) return;
+            var useTex = textureEl ? textureEl.checked : true;
+            var nCanvas = generatePBRMap(cachedWarp, cachedWeft, useTex, "normal");
+            nCanvas.toBlob(function (blob) {
+                if (!blob) return;
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.download = "tartan_normal_map.png";
+                a.href = url;
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            }, "image/png");
+        });
+    }
+
+    var exportRoughBtn = document.getElementById("exportRoughBtn");
+    if (exportRoughBtn) {
+        exportRoughBtn.addEventListener("click", function () {
+            if (!currentTokens) return;
+            var useTex = textureEl ? textureEl.checked : true;
+            var rCanvas = generatePBRMap(cachedWarp, cachedWeft, useTex, "roughness");
+            rCanvas.toBlob(function (blob) {
+                if (!blob) return;
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement("a");
+                a.download = "tartan_roughness_map.png";
+                a.href = url;
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            }, "image/png");
+        });
     }
 
     var themeToggle = document.getElementById("themeToggle");

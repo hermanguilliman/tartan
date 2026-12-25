@@ -1,4 +1,4 @@
-var CACHE = "tartan-v4";
+var CACHE = "tartan-v5";
 
 var CORE_ASSETS = [
     "./",
@@ -6,6 +6,7 @@ var CORE_ASSETS = [
     "./manifest.json",
     "./css/styles.css",
     "./js/data.js",
+    "./js/prng.js",
     "./js/utils.js",
     "./js/parser.js",
     "./js/generator.js",

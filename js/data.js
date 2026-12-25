@@ -547,20 +547,211 @@ const CLANS = [
     {
         name: "Royal Stewart",
         tc: "R/56 K4 R4 K4 G32 K4 W2 K4 G32 K4 R4 K4 R/56",
+        category: "Королевский",
+        desc: "Самый известный и популярный королевский тартан дома Стюартов."
     },
-    { name: "Black Watch", tc: "B/4 B16 K4 B16 G32 K4 G32 B16 K4 B16 B/4" },
-    { name: "Hunting Stewart", tc: "G/16 B4 G16 K4 G16 R4 G16 B4 G/16" },
-    { name: "Dress Gordon", tc: "G/8 B4 G8 K4 G8 B4 G/8" },
-    { name: "MacLeod", tc: "Y/24 K4 R4 K4 Y/24" },
-    { name: "Campbell", tc: "DB/4 DB16 K4 DB16 G32 K4 G32 DB16 K4 DB16 DB/4" },
-    { name: "Fraser", tc: "R/4 B4 R4 K4 R32 K4 B4 K4 R/4" },
-    { name: "MacTavish", tc: "DG/8 K4 DG8 B4 DG8 K4 DG/8" },
-    { name: "Sinclair", tc: "R/4 Y4 R4 K4 R32 K4 Y4 K4 R/4" },
-    { name: "Hamilton", tc: "R/4 B4 R4 K4 G32 K4 B4 K4 R/4" },
-    { name: "MacKenzie", tc: "G/24 K4 B24 K4 G24 K4 R4 K4 G/24" },
-    { name: "Douglas", tc: "DG/32 K4 DG4 K4 G32 K4 DG4 K4 DG/32" },
-    { name: "Lindsay", tc: "R/24 G4 R4 G4 R/24" },
-    { name: "Johnstone", tc: "K/4 B4 K4 G4 K4 R4 K4 G4 K/4" },
-    { name: "Gunn", tc: "DG/16 K4 DG4 G8 DG4 K4 DG/16" },
-    { name: "MacRae", tc: "B/24 K4 B4 G24 G4 B/24" },
+    {
+        name: "Black Watch",
+        tc: "B/4 B16 K4 B16 G32 K4 G32 B16 K4 B16 B/4",
+        category: "Клановый",
+        desc: "Исторический военный тартан знаменитого полка Black Watch."
+    },
+    {
+        name: "Hunting Stewart",
+        tc: "G/16 B4 G16 K4 G16 R4 G16 B4 G/16",
+        category: "Охотничий",
+        desc: "Лесная зелёная вариация клана Стюарт для охоты и скрытности."
+    },
+    {
+        name: "Dress Gordon",
+        tc: "G/8 B4 G8 K4 G8 B4 G/8",
+        category: "Парадный",
+        desc: "Светлый парадный тартан шотландского клана Гордон с белыми акцентами."
+    },
+    {
+        name: "MacLeod",
+        tc: "Y/24 K4 R4 K4 Y/24",
+        category: "Клановый",
+        desc: "Яркий жёлто-чёрный тартан древнего клана МакЛеод."
+    },
+    {
+        name: "Campbell",
+        tc: "DB/4 DB16 K4 DB16 G32 K4 G32 DB16 K4 DB16 DB/4",
+        category: "Клановый",
+        desc: "Тёмно-синий и зелёный тартан могущественного клана Кэмпбелл."
+    },
+    {
+        name: "Fraser",
+        tc: "R/4 B4 R4 K4 R32 K4 B4 K4 R/4",
+        category: "Клановый",
+        desc: "Красный узор клана Фрейзер с синими и чёрными полосами."
+    },
+    {
+        name: "MacTavish",
+        tc: "DG/8 K4 DG8 B4 DG8 K4 DG/8",
+        category: "Клановый",
+        desc: "Тёмно-зелёный классический тартан клана МакТавиш."
+    },
+    {
+        name: "Sinclair",
+        tc: "R/4 Y4 R4 K4 R32 K4 Y4 K4 R/4",
+        category: "Клановый",
+        desc: "Красный тартан с жёлтыми акцентами клана Синклер."
+    },
+    {
+        name: "Hamilton",
+        tc: "R/4 B4 R4 K4 G32 K4 B4 K4 R/4",
+        category: "Клановый",
+        desc: "Традиционный красный и зелёный тартан герцогского рода Гамильтон."
+    },
+    {
+        name: "MacKenzie",
+        tc: "G/24 K4 B24 K4 G24 K4 R4 K4 G/24",
+        category: "Клановый",
+        desc: "Заметный тартан клана МакКензи с красной тонкой полосой."
+    },
+    {
+        name: "Douglas",
+        tc: "DG/32 K4 DG4 K4 G32 K4 DG4 K4 DG/32",
+        category: "Клановый",
+        desc: "Тёмный строгий тартан прославленного клана Дуглас."
+    },
+    {
+        name: "Lindsay",
+        tc: "R/24 G4 R4 G4 R/24",
+        category: "Клановый",
+        desc: "Яркий красно-зелёный узор шотландского клана Линдси."
+    },
+    {
+        name: "Johnstone",
+        tc: "K/4 B4 K4 G4 K4 R4 K4 G4 K/4",
+        category: "Клановый",
+        desc: "Сложный многоцветный тартан приграничного клана Джонстон."
+    },
+    {
+        name: "Gunn",
+        tc: "DG/16 K4 DG4 G8 DG4 K4 DG/16",
+        category: "Клановый",
+        desc: "Тёмный зелёный с черным тартан скандинавского происхождения клана Ганн."
+    },
+    {
+        name: "MacRae",
+        tc: "B/24 K4 B4 G24 G4 B/24",
+        category: "Клановый",
+        desc: "Сине-зелёный гармоничный узор клана МакРей."
+    },
+    {
+        name: "Buchanan",
+        tc: "R/24 Y4 R4 K4 G32 K4 Y4 K4 R/24",
+        category: "Клановый",
+        desc: "Красный с жёлтым и зелёным тартан клана Бьюкенен."
+    },
+    {
+        name: "Wallace",
+        tc: "R/24 B4 R4 K4 G24 K4 B4 K4 R/24",
+        category: "Клановый",
+        desc: "Тартан в честь национального героя Уильяма Уоллеса."
+    },
+    {
+        name: "Anderson",
+        tc: "B/24 K4 R4 K4 W4 K4 G24",
+        category: "Клановый",
+        desc: "Сбалансированный тартан клана Андерсон с белой нитью."
+    },
+    {
+        name: "Robertson",
+        tc: "R/24 K4 G4 K4 R24 K4 G4 K4 R/24",
+        category: "Клановый",
+        desc: "Красный тартан клана Робертсон (Дункан)."
+    },
+    {
+        name: "Menzies",
+        tc: "R/24 W24 R/24",
+        category: "Клановый",
+        desc: "Редкий и контрастный красный и белый тартан клана Мензис."
+    },
+    {
+        name: "MacDonald",
+        tc: "R/32 K4 G24 K4 R4 K4 G24 K4 R/32",
+        category: "Королевский",
+        desc: "Тартан Лордов Островов и великого клана МакДональд."
+    },
+    {
+        name: "Bruce",
+        tc: "R/32 K4 W4 K4 R4 K4 G32",
+        category: "Королевский",
+        desc: "Королевский тартан Роберта Брюса."
+    },
+    {
+        name: "Davidson",
+        tc: "DB/24 K4 R4 K4 G24 K4 DB/24",
+        category: "Клановый",
+        desc: "Тартан клана Дэвидсон союза Краттан."
+    },
+    {
+        name: "MacIntosh",
+        tc: "R/24 K4 G24 K4 R4 K4 G24 K4 R/24",
+        category: "Клановый",
+        desc: "Тартан клана Макинтош конфедерации Чаттан."
+    },
+    {
+        name: "Ross",
+        tc: "R/32 K4 G24 K4 R4 K4 B24",
+        category: "Клановый",
+        desc: "Тартан северного графства и клана Росс."
+    },
+    {
+        name: "MacKinnon",
+        tc: "R/24 K4 G24 K4 R4 K4 B24 K4 R/24",
+        category: "Клановый",
+        desc: "Тартан древнего исландско-кельтского клана МакКиннон."
+    },
+    {
+        name: "Grant",
+        tc: "R/24 K4 G24 K4 R4 K4 G24 K4 R/24",
+        category: "Клановый",
+        desc: "Классический зелено-красный тартан клана Грант."
+    },
+    {
+        name: "Brodie",
+        tc: "R/24 K4 B24 K4 R4 K4 B24 K4 R/24",
+        category: "Клановый",
+        desc: "Тартан клана Броди из Морея."
+    },
+    {
+        name: "MacMillan",
+        tc: "DG/24 K4 R4 K4 DG24 K4 R4 K4 DG/24",
+        category: "Клановый",
+        desc: "Тартан клана МакМиллиан."
+    },
+    {
+        name: "Innes",
+        tc: "R/24 K4 G24 K4 W4 K4 G24 K4 R/24",
+        category: "Клановый",
+        desc: "Тартан клана Иннес с белой разделительной полосой."
+    },
+    {
+        name: "Urquhart",
+        tc: "R/24 K4 G24 K4 R4 K4 G24 K4 W4",
+        category: "Клановый",
+        desc: "Тартан клана Уркхарт."
+    },
+    {
+        name: "Forbes",
+        tc: "DB/24 K4 G24 K4 R4 K4 G24 K4 DB/24",
+        category: "Клановый",
+        desc: "Тартан благородного клана Форбес."
+    },
+    {
+        name: "Kerr",
+        tc: "R/24 K4 G24 K4 R4 K4 G24 K4 R/24",
+        category: "Клановый",
+        desc: "Тартан приграничного клана Керр."
+    },
+    {
+        name: "Ramsay",
+        tc: "W/4 R24 K4 R24 W/4",
+        category: "Клановый",
+        desc: "Элегантный белый и красный тартан клана Рамсей."
+    }
 ];

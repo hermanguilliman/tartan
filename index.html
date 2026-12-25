@@ -366,6 +366,12 @@
                 <option value="modern">Современный</option>
             </select>
 
+            <span class="ctrl-label">Генерация по слову</span>
+            <div class="ctrl-row">
+                <input type="text" id="seedInput" placeholder="Имя, слово или дата..." aria-label="Слово или сид для генерации" style="font-family: var(--font-body); font-size: 0.9375rem; font-weight: 500; color: var(--text-primary); background: transparent; border: none; border-bottom: 2px solid var(--border-visible); padding: 0.5rem 0.25rem; width: 100%; border-radius: 0; outline: none;">
+                <button class="btn-secondary btn-sm" id="seedBtn" title="Создать по слову">Создать</button>
+            </div>
+
             <div class="section-divider"></div>
 
 
@@ -495,6 +501,11 @@
             <div class="tc-box" id="tcDisplay">—</div>
             <div class="palette-row" id="paletteRow"></div>
             <div class="clan-badge">Клан&nbsp;<span class="clan-name" id="clanName">—</span></div>
+            <div class="clan-badge" id="seedWordBadge" style="display:none; color: var(--interactive);"></div>
+            <div style="display: flex; gap: 6px; margin-top: 8px;">
+                <button class="btn-secondary btn-sm" id="shareLinkBtn" style="flex: 1;" title="Скопировать ссылку на узор">🔗 Ссылка</button>
+                <button class="btn-secondary btn-sm" id="catalogModalBtn" style="flex: 1;" title="Выбрать из каталога кланов">📜 Кланы</button>
+            </div>
 
             <div class="section-divider"></div>
 
@@ -504,6 +515,12 @@
                 <div class="ctrl-slider">
                     <input type="range" id="size" min="256" max="2048" step="64" value="768" aria-label="Размер узора в пикселях">
                     <span class="slider-val" id="sizeLabel">768</span>px
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px;">
+                    <button class="btn-secondary btn-sm" id="exportSeamlessBtn" title="Скачать бесшовный тайл 1:1">Тайл 1:1</button>
+                    <button class="btn-secondary btn-sm" id="exportSvgBtn" title="Скачать SVG-вектор">SVG</button>
+                    <button class="btn-secondary btn-sm" id="exportNormalBtn" title="Скачать Normal Map PBR">Normal Map</button>
+                    <button class="btn-secondary btn-sm" id="exportRoughBtn" title="Скачать Roughness Map PBR">Roughness</button>
                 </div>
             </div>
             <div id="wallpaperExport" style="display:none">
@@ -627,6 +644,7 @@
     <div class="popover-backdrop" id="popoverBackdrop"></div>
 
     <script src="js/data.js"></script>
+    <script src="js/prng.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/parser.js"></script>
     <script src="js/generator.js"></script>
