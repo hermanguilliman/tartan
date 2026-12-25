@@ -306,7 +306,7 @@
 
             <span class="ctrl-label">Цвет</span>
             <div class="ctrl-row">
-                <select id="dominant">
+                <select id="dominant" aria-label="Доминирующий цвет">
                     <option value="any">Случайный</option>
                     <option value="B">Синий</option>
                     <option value="G">Зелёный</option>
@@ -341,7 +341,7 @@
 
             <div class="ctrl-row">
                 <span class="ctrl-label-inline">Стиль нити</span>
-                <select id="threadStyle">
+                <select id="threadStyle" aria-label="Стиль нити">
                     <option value="classic">Классический</option>
                     <option value="flat">Плоский (Вектор)</option>
                     <option value="wool">Шерстяной (Мягкий)</option>
@@ -352,13 +352,13 @@
 
             <div class="ctrl-slider">
                 <span class="slider-name">Плотность</span>
-                <input type="range" id="density" min="0.5" max="5" step="0.5" value="1">
+                <input type="range" id="density" min="0.5" max="5" step="0.5" value="1" aria-label="Плотность нитей">
                 <span class="slider-val" id="densityLabel">1×</span>
             </div>
 
 
             <span class="ctrl-label">Тон</span>
-            <select id="tone">
+            <select id="tone" aria-label="Тональность тартана">
                 <option value="any">Любой</option>
                 <option value="dark">Тёмный</option>
                 <option value="light">Светлый</option>
@@ -383,7 +383,7 @@
 
                 <button class="btn-formula-toggle" id="toggleFormulaBtn">Формула Thread Count</button>
                 <div id="formulaContainer" style="display: none; margin-top: 8px;">
-                    <textarea id="tcInput" rows="2" placeholder="G/24 B4 K24 B4 G/24" spellcheck="false"></textarea>
+                    <textarea id="tcInput" rows="2" placeholder="G/24 B4 K24 B4 G/24" spellcheck="false" aria-label="Формула Thread Count"></textarea>
                     <div class="tc-error" id="tcError">Ошибка разбора. Пример: G/24 B4 K24</div>
                     <button class="btn-secondary btn-sm" id="applyTC">Применить</button>
                     <div class="tc-hint">B G K R T P Y O N W C M E I S · D/L — префиксы · / — якорь</div>
@@ -483,7 +483,7 @@
 
                 <div class="ctrl-slider">
                     <span class="slider-name">Виньетка</span>
-                    <input type="range" id="vignette" min="0" max="1" step="0.1" value="0.4">
+                    <input type="range" id="vignette" min="0" max="1" step="0.1" value="0.4" aria-label="Интенсивность виньетки">
                     <span class="slider-val" id="vignetteLabel">40%</span>
                 </div>
             </div>
@@ -502,7 +502,7 @@
             <div id="patternExport">
                 <span class="ctrl-label">Размер узора</span>
                 <div class="ctrl-slider">
-                    <input type="range" id="size" min="256" max="2048" step="64" value="768">
+                    <input type="range" id="size" min="256" max="2048" step="64" value="768" aria-label="Размер узора в пикселях">
                     <span class="slider-val" id="sizeLabel">768</span>px
                 </div>
             </div>
