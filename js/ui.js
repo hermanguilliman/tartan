@@ -56,6 +56,7 @@
     var cachedWarp = null;
     var cachedWeft = null;
     var currentPaletteMap = null;
+    var currentSeedText = "";
 
     var offscreenCanvas = null;
     var renderTimer = null;
@@ -67,6 +68,44 @@
         if (saved) history = JSON.parse(saved);
     } catch (e) {
         history = [];
+    }
+
+    function rgbToHex(r, g, b) {
+        return "#" + [r, g, b].map(function (x) {
+            var hex = x.toString(16);
+            return hex.length === 1 ? "0" + hex : hex;
+        }).join("").toUpperCase();
+    }
+
+    function copyToClipboard(text, onSuccess, onFallback) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(onSuccess).catch(function () {
+                fallbackCopy(text, onSuccess, onFallback);
+            });
+        } else {
+            fallbackCopy(text, onSuccess, onFallback);
+        }
+    }
+
+    function fallbackCopy(text, onSuccess, onFallback) {
+        var textArea = document.createElement("textarea");
+        textArea.value = text;
+        textArea.style.position = "fixed";
+        textArea.style.top = "0";
+        textArea.style.left = "0";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+            var successful = document.execCommand("copy");
+            document.body.removeChild(textArea);
+            if (successful && onSuccess) onSuccess();
+            else if (onFallback) onFallback();
+        } catch (err) {
+            document.body.removeChild(textArea);
+            if (onFallback) onFallback();
+        }
     }
 
     function deepCopyTokens(tokens) {
@@ -83,9 +122,7 @@
     function saveHistoryToStore() {
         try {
             localStorage.setItem("tartan_history", JSON.stringify(history));
-        } catch (e) {
-            /* quota */
-        }
+        } catch (e) {}
     }
 
     function setLoading(on) {
@@ -109,10 +146,12 @@
                 var col =
                     (currentPaletteMap && currentPaletteMap[t.code]) ||
                     getColor(t.code, 0);
+                var hex = rgbToHex(col[0], col[1], col[2]);
                 var sw = document.createElement("div");
                 sw.className = "swatch";
-                sw.style.background =
-                    "rgb(" + col[0] + "," + col[1] + "," + col[2] + ")";
+                sw.style.background = hex;
+                sw.title = t.code + " (" + hex + ") — клик для копирования";
+                sw.dataset.hex = hex;
                 paletteRow.appendChild(sw);
             });
         }
@@ -383,6 +422,11 @@
 
     function rebuildFromBuilder() {
         if (tcInput) tcInput.value = settToTCString(currentTokens);
+        currentSeedText = "";
+        if (seedInput) seedInput.value = "";
+        var seedBadge = document.getElementById("seedWordBadge");
+        if (seedBadge) seedBadge.style.display = "none";
+
         rebuildPatterns();
         renderNow();
 
@@ -391,6 +435,7 @@
             var matchedName = findClanByTokens(currentTokens);
             clanName.textContent = matchedName || "Индивидуальный узор";
         }
+        updateURLState();
     }
 
     function triggerHistorySaveDebounced() {
@@ -435,16 +480,18 @@
     function rebuildPatterns() {
         if (!currentTokens) return;
 
+        var rng = currentSeedText ? createSeededRNG(currentSeedText) : undefined;
         currentPaletteMap = generateTartanPalette(
             currentTokens,
             currentHistorical,
+            rng,
         );
 
         var pattern = buildPatternFromTokens(currentTokens, currentPaletteMap);
         var weftPattern = pattern;
         if (warpweftEl && warpweftEl.checked) {
             var offset = Math.floor(
-                rand(pattern.length * 0.2, pattern.length * 0.5),
+                rand(pattern.length * 0.2, pattern.length * 0.5, rng),
             );
             weftPattern = pattern
                 .slice(offset)
@@ -594,6 +641,11 @@
         var result = generateSett(domKey, toneKey);
         currentTokens = result.tokens;
         currentHistorical = result.historical;
+        currentSeedText = "";
+        if (seedInput) seedInput.value = "";
+        var seedBadge = document.getElementById("seedWordBadge");
+        if (seedBadge) seedBadge.style.display = "none";
+
         if (tcInput) tcInput.value = settToTCString(result.tokens);
         if (tcError) tcError.classList.remove("show");
 
@@ -605,6 +657,7 @@
             updateUI(currentTokens);
             addToHistory(currentTokens, currentHistorical);
             setLoading(false);
+            updateURLState();
         }, 10);
     }
 
@@ -621,6 +674,10 @@
 
         currentTokens = tokens;
         currentHistorical = toneEl ? toneEl.value === "historical" : false;
+        currentSeedText = "";
+        if (seedInput) seedInput.value = "";
+        var seedBadge = document.getElementById("seedWordBadge");
+        if (seedBadge) seedBadge.style.display = "none";
 
         rebuildPatterns();
 
@@ -630,6 +687,7 @@
             updateUI(currentTokens);
             addToHistory(currentTokens, currentHistorical);
             setLoading(false);
+            updateURLState();
         }, 10);
     }
 
@@ -687,6 +745,11 @@
                 currentTokens = deepCopyTokens(entry.tokens);
                 currentHistorical = entry.historical;
                 currentSize = entry.size;
+                currentSeedText = "";
+                if (seedInput) seedInput.value = "";
+                var seedBadge = document.getElementById("seedWordBadge");
+                if (seedBadge) seedBadge.style.display = "none";
+
                 if (sizeEl && sizeLabel) {
                     sizeEl.value = entry.size;
                     sizeLabel.textContent = entry.size;
@@ -704,6 +767,7 @@
                     updateUI(currentTokens);
                     setLoading(false);
                     renderHistory(idx);
+                    updateURLState();
                 }, 10);
             });
 
@@ -714,6 +778,7 @@
     document.querySelectorAll(".mode-tab").forEach(function (tab) {
         tab.addEventListener("click", function () {
             switchMode(this.dataset.mode);
+            updateURLState();
         });
     });
 
@@ -756,6 +821,7 @@
             var szInfo = document.getElementById("wpSizeInfo");
             if (szInfo) szInfo.textContent = wpPresetW + " × " + wpPresetH;
             renderNow();
+            updateURLState();
         });
     });
 
@@ -767,12 +833,14 @@
             this.classList.add("active");
             wpStyle = this.dataset.style;
             renderNow();
+            updateURLState();
         });
     });
 
     if (textureEl) {
         textureEl.addEventListener("change", function () {
             renderNow();
+            updateURLState();
         });
     }
 
@@ -780,12 +848,14 @@
         warpweftEl.addEventListener("change", function () {
             rebuildPatterns();
             renderNow();
+            updateURLState();
         });
     }
 
     if (threadStyleEl) {
         threadStyleEl.addEventListener("change", function () {
             renderNow();
+            updateURLState();
         });
     }
 
@@ -793,6 +863,7 @@
         densityEl.addEventListener("input", function () {
             if (densityLabel) densityLabel.textContent = this.value + "x";
             renderDebounced();
+            updateURLState();
         });
     }
 
@@ -801,6 +872,7 @@
             if (vignetteLabel)
                 vignetteLabel.textContent = Math.round(this.value * 100) + "%";
             renderDebounced();
+            updateURLState();
         });
     }
 
@@ -809,6 +881,7 @@
             currentSize = parseInt(sizeEl.value);
             if (sizeLabel) sizeLabel.textContent = currentSize;
             renderDebounced();
+            updateURLState();
         });
     }
 
@@ -832,6 +905,11 @@
     var mainRandBtn = document.getElementById("randomBtn");
     if (mainRandBtn) {
         mainRandBtn.addEventListener("click", function () {
+            currentSeedText = "";
+            if (seedInput) seedInput.value = "";
+            var seedBadge = document.getElementById("seedWordBadge");
+            if (seedBadge) seedBadge.style.display = "none";
+
             if (dominantEl) {
                 dominantEl.selectedIndex = Math.floor(
                     Math.random() * dominantEl.options.length,
@@ -850,7 +928,7 @@
                 );
             }
             if (vignetteEl) {
-                vignetteEl.value = rand(0.1, 0.7).toFixed(1);
+                vignetteEl.value = rand(0.1, 0.7, null).toFixed(1);
                 if (vignetteLabel) {
                     vignetteLabel.textContent =
                         Math.round(vignetteEl.value * 100) + "%";
@@ -921,8 +999,6 @@
     });
 
     // URL state sync & deep linking helpers
-    var currentSeedText = "";
-
     function updateURLState() {
         if (!currentTokens) return;
         var params = new URLSearchParams();
@@ -935,9 +1011,15 @@
         if (currentSeedText) params.set("seed", currentSeedText);
         if (currentSize) params.set("size", currentSize);
         if (currentMode) params.set("mode", currentMode);
+        if (currentMode === "wallpaper") {
+            params.set("w", wpPresetW);
+            params.set("h", wpPresetH);
+            params.set("wstyle", wpStyle);
+            if (vignetteEl) params.set("vig", vignetteEl.value);
+        }
 
         var newUrl = window.location.pathname + "?" + params.toString();
-        history.replaceState(null, "", newUrl);
+        window.history.replaceState(null, "", newUrl);
     }
 
     function generateBySeed(seedStr) {
@@ -1007,16 +1089,19 @@
 
     var shareLinkBtn = document.getElementById("shareLinkBtn");
     if (shareLinkBtn) {
+        if (!shareLinkBtn.dataset.label) {
+            shareLinkBtn.dataset.label = shareLinkBtn.textContent;
+        }
         shareLinkBtn.addEventListener("click", function () {
             updateURLState();
             var url = window.location.href;
-            navigator.clipboard.writeText(url).then(function () {
-                var orig = shareLinkBtn.textContent;
+            var originalText = shareLinkBtn.dataset.label;
+            copyToClipboard(url, function () {
                 shareLinkBtn.textContent = "✓ Скопировано";
                 setTimeout(function () {
-                    shareLinkBtn.textContent = orig;
+                    shareLinkBtn.textContent = originalText;
                 }, 2000);
-            }).catch(function () {
+            }, function () {
                 prompt("Скопируйте ссылку:", url);
             });
         });
@@ -1027,11 +1112,49 @@
         paletteRow.addEventListener("click", function (e) {
             var swatch = e.target.closest(".swatch");
             if (!swatch) return;
-            var rgb = swatch.style.background;
-            navigator.clipboard.writeText(rgb).then(function () {
+            var hex = swatch.dataset.hex;
+            if (!hex) return;
+            copyToClipboard(hex, function () {
                 var origTitle = swatch.title;
-                swatch.title = "Скопировано!";
+                swatch.title = "Скопировано: " + hex + "!";
                 setTimeout(function () { swatch.title = origTitle; }, 1500);
+            });
+        });
+    }
+
+    var copyHexBtn = document.getElementById("copyHexBtn");
+    if (copyHexBtn) {
+        copyHexBtn.addEventListener("click", function () {
+            if (!currentTokens) return;
+            var seen = {};
+            var hexes = [];
+            currentTokens.forEach(function (t) {
+                if (seen[t.code]) return;
+                seen[t.code] = true;
+                var col = (currentPaletteMap && currentPaletteMap[t.code]) || getColor(t.code, 0);
+                hexes.push(rgbToHex(col[0], col[1], col[2]));
+            });
+            var resStr = hexes.join(", ");
+            copyToClipboard(resStr, function () {
+                var orig = copyHexBtn.textContent;
+                copyHexBtn.textContent = "✓ Скопировано";
+                setTimeout(function () { copyHexBtn.textContent = orig; }, 1500);
+            });
+        });
+    }
+
+    var copyCssBtn = document.getElementById("copyCssBtn");
+    if (copyCssBtn) {
+        copyCssBtn.addEventListener("click", function () {
+            if (!currentTokens || !currentPaletteMap) return;
+            var useTex = textureEl ? textureEl.checked : true;
+            var svgCode = generateTartanSVG(currentTokens, currentPaletteMap, useTex);
+            var encoded = "data:image/svg+xml;utf8," + encodeURIComponent(svgCode);
+            var cssSnippet = 'background-image: url("' + encoded + '");\nbackground-repeat: repeat;';
+            copyToClipboard(cssSnippet, function () {
+                var orig = copyCssBtn.textContent;
+                copyCssBtn.textContent = "✓ Скопировано";
+                setTimeout(function () { copyCssBtn.textContent = orig; }, 1500);
             });
         });
     }
@@ -1103,8 +1226,10 @@
                     if (toneEl) toneEl.value = "historical";
                     if (tcInput) tcInput.value = clan.tc;
                     currentSeedText = "";
+                    if (seedInput) seedInput.value = "";
                     var seedBadge = document.getElementById("seedWordBadge");
                     if (seedBadge) seedBadge.style.display = "none";
+
                     rebuildPatterns();
                     renderNow();
                     updateUI(currentTokens);
@@ -1176,7 +1301,8 @@
         exportNormalBtn.addEventListener("click", function () {
             if (!currentTokens) return;
             var useTex = textureEl ? textureEl.checked : true;
-            var nCanvas = generatePBRMap(cachedWarp, cachedWeft, useTex, "normal");
+            var thStyle = threadStyleEl ? threadStyleEl.value : "classic";
+            var nCanvas = generatePBRMap(cachedWarp, cachedWeft, useTex, "normal", thStyle);
             nCanvas.toBlob(function (blob) {
                 if (!blob) return;
                 var url = URL.createObjectURL(blob);
@@ -1194,7 +1320,8 @@
         exportRoughBtn.addEventListener("click", function () {
             if (!currentTokens) return;
             var useTex = textureEl ? textureEl.checked : true;
-            var rCanvas = generatePBRMap(cachedWarp, cachedWeft, useTex, "roughness");
+            var thStyle = threadStyleEl ? threadStyleEl.value : "classic";
+            var rCanvas = generatePBRMap(cachedWarp, cachedWeft, useTex, "roughness", thStyle);
             rCanvas.toBlob(function (blob) {
                 if (!blob) return;
                 var url = URL.createObjectURL(blob);
@@ -1205,6 +1332,73 @@
                 setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
             }, "image/png");
         });
+    }
+
+    // Startup initialization with priority order
+    if (urlSeed) {
+        if (seedInput) seedInput.value = urlSeed;
+        generateBySeed(urlSeed);
+    } else if (urlTc && parseThreadCount(urlTc)) {
+        currentTokens = parseThreadCount(urlTc);
+        if (urlTone && toneEl) toneEl.value = urlTone;
+        currentHistorical = (toneEl && toneEl.value === "historical");
+        if (urlTex !== null && textureEl) textureEl.checked = (urlTex === "1");
+        if (urlWw !== null && warpweftEl) warpweftEl.checked = (urlWw === "1");
+        if (urlStyle && threadStyleEl) threadStyleEl.value = urlStyle;
+        if (urlDens && densityEl) {
+            densityEl.value = urlDens;
+            if (densityLabel) densityLabel.textContent = urlDens + "x";
+        }
+        if (urlSize && sizeEl) {
+            currentSize = parseInt(urlSize) || 768;
+            sizeEl.value = currentSize;
+            if (sizeLabel) sizeLabel.textContent = currentSize;
+        }
+        if (urlMode && (urlMode === "pattern" || urlMode === "wallpaper")) {
+            switchMode(urlMode);
+            if (urlMode === "wallpaper") {
+                if (urlParams.get("w")) wpPresetW = parseInt(urlParams.get("w")) || 1920;
+                if (urlParams.get("h")) wpPresetH = parseInt(urlParams.get("h")) || 1080;
+                if (urlParams.get("wstyle")) wpStyle = urlParams.get("wstyle");
+                if (urlParams.get("vig") && vignetteEl) {
+                    vignetteEl.value = urlParams.get("vig");
+                    if (vignetteLabel) vignetteLabel.textContent = Math.round(vignetteEl.value * 100) + "%";
+                }
+                var szInfo = document.getElementById("wpSizeInfo");
+                if (szInfo) szInfo.textContent = wpPresetW + " × " + wpPresetH;
+            }
+        }
+        if (tcInput) tcInput.value = settToTCString(currentTokens);
+        rebuildPatterns();
+        setLoading(true);
+        setTimeout(function () {
+            doRender();
+            updateUI(currentTokens);
+            addToHistory(currentTokens, currentHistorical);
+            setLoading(false);
+        }, 10);
+    } else if (history.length > 0) {
+        var last = history[0];
+
+        currentTokens = deepCopyTokens(last.tokens);
+        currentHistorical = last.historical;
+        currentSize = last.size || 768;
+        if (tcInput) tcInput.value = settToTCString(currentTokens);
+        if (sizeEl) sizeEl.value = currentSize;
+        if (sizeLabel) sizeLabel.textContent = currentSize;
+        if (toneEl) toneEl.value = last.historical ? "historical" : "any";
+
+        rebuildPatterns();
+
+        setLoading(true);
+        setTimeout(function () {
+            doRender();
+            updateUI(currentTokens);
+            renderHistory(0);
+            setLoading(false);
+        }, 10);
+    } else {
+        generate();
     }
 
     var themeToggle = document.getElementById("themeToggle");

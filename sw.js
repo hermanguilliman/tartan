@@ -1,4 +1,4 @@
-var CACHE = "tartan-v5";
+var CACHE = "tartan-v6";
 
 var CORE_ASSETS = [
     "./",

@@ -500,10 +500,14 @@
             <span class="ctrl-label">Паттерн</span>
             <div class="tc-box" id="tcDisplay">—</div>
             <div class="palette-row" id="paletteRow"></div>
+            <div style="display: flex; gap: 4px; margin-top: 4px; align-items: center;">
+                <button class="btn-secondary btn-sm" id="copyHexBtn" style="flex: 1; font-size: 0.65rem; padding: 0 4px;" title="Копировать все HEX цвета палитры">HEX</button>
+                <button class="btn-secondary btn-sm" id="copyCssBtn" style="flex: 1; font-size: 0.65rem; padding: 0 4px;" title="Копировать готовый CSS background-image">CSS</button>
+            </div>
             <div class="clan-badge">Клан&nbsp;<span class="clan-name" id="clanName">—</span></div>
             <div class="clan-badge" id="seedWordBadge" style="display:none; color: var(--interactive);"></div>
             <div style="display: flex; gap: 6px; margin-top: 8px;">
-                <button class="btn-secondary btn-sm" id="shareLinkBtn" style="flex: 1;" title="Скопировать ссылку на узор">🔗 Ссылка</button>
+                <button class="btn-secondary btn-sm" id="shareLinkBtn" style="flex: 1;" title="Скопировать ссылку на узор" data-label="🔗 Ссылка">🔗 Ссылка</button>
                 <button class="btn-secondary btn-sm" id="catalogModalBtn" style="flex: 1;" title="Выбрать из каталога кланов">📜 Кланы</button>
             </div>
 

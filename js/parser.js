@@ -70,7 +70,7 @@ function getGCD(a, b) {
         b = a % b;
         a = t;
     }
-    return a;
+    return Math.abs(a);
 }
 
 function normalizeTokens(tokens) {
