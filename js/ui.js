@@ -1148,7 +1148,7 @@
         copyCssBtn.addEventListener("click", function () {
             if (!currentTokens || !currentPaletteMap) return;
             var useTex = textureEl ? textureEl.checked : true;
-            var svgCode = generateTartanSVG(currentTokens, currentPaletteMap, useTex);
+            var svgCode = generateTartanSVG(currentTokens, currentPaletteMap, useTex, cachedWeft);
             var encoded = "data:image/svg+xml;utf8," + encodeURIComponent(svgCode);
             var cssSnippet = 'background-image: url("' + encoded + '");\nbackground-repeat: repeat;';
             copyToClipboard(cssSnippet, function () {
@@ -1285,7 +1285,7 @@
         exportSvgBtn.addEventListener("click", function () {
             if (!currentTokens || !currentPaletteMap) return;
             var useTex = textureEl ? textureEl.checked : true;
-            var svgCode = generateTartanSVG(currentTokens, currentPaletteMap, useTex);
+            var svgCode = generateTartanSVG(currentTokens, currentPaletteMap, useTex, cachedWeft);
             var blob = new Blob([svgCode], { type: "image/svg+xml;charset=utf-8" });
             var url = URL.createObjectURL(blob);
             var a = document.createElement("a");
@@ -1335,13 +1335,20 @@
     }
 
     // Startup initialization with priority order
-    if (urlSeed) {
-        if (seedInput) seedInput.value = urlSeed;
-        generateBySeed(urlSeed);
-    } else if (urlTc && parseThreadCount(urlTc)) {
-        currentTokens = parseThreadCount(urlTc);
+    var urlParams = new URLSearchParams(window.location.search);
+    var urlSeed = urlParams.get("seed");
+    var urlTc = urlParams.get("tc");
+    var urlTone = urlParams.get("tone");
+    var urlTex = urlParams.get("tex");
+    var urlWw = urlParams.get("ww");
+    var urlStyle = urlParams.get("style");
+    var urlDens = urlParams.get("dens");
+    var urlSize = urlParams.get("size");
+    var urlMode = urlParams.get("mode");
+
+    function applyUrlCommonParams() {
         if (urlTone && toneEl) toneEl.value = urlTone;
-        currentHistorical = (toneEl && toneEl.value === "historical");
+        currentHistorical = !!(toneEl && toneEl.value === "historical");
         if (urlTex !== null && textureEl) textureEl.checked = (urlTex === "1");
         if (urlWw !== null && warpweftEl) warpweftEl.checked = (urlWw === "1");
         if (urlStyle && threadStyleEl) threadStyleEl.value = urlStyle;
@@ -1350,26 +1357,67 @@
             if (densityLabel) densityLabel.textContent = urlDens + "x";
         }
         if (urlSize && sizeEl) {
-            currentSize = parseInt(urlSize) || 768;
+            currentSize = parseInt(urlSize, 10) || 768;
             sizeEl.value = currentSize;
             if (sizeLabel) sizeLabel.textContent = currentSize;
         }
-        if (urlMode && (urlMode === "pattern" || urlMode === "wallpaper")) {
-            switchMode(urlMode);
+        if (urlMode === "pattern" || urlMode === "wallpaper") {
+            currentMode = urlMode;
+            document.querySelectorAll(".mode-tab").forEach(function (t) {
+                t.classList.toggle("active", t.dataset.mode === urlMode);
+            });
+            var pControls = document.getElementById("patternControls");
+            var wControls = document.getElementById("wallpaperControls");
+            var pExport = document.getElementById("patternExport");
+            var wExport = document.getElementById("wallpaperExport");
+            if (pControls) pControls.style.display = urlMode === "pattern" ? "block" : "none";
+            if (wControls) wControls.style.display = urlMode === "wallpaper" ? "block" : "none";
+            if (pExport) pExport.style.display = urlMode === "pattern" ? "block" : "none";
+            if (wExport) wExport.style.display = urlMode === "wallpaper" ? "block" : "none";
+            if (dlBtn) {
+                dlBtn.querySelector(".btn-dl-text").textContent =
+                    urlMode === "pattern" ? "Скачать PNG" : "Скачать обои";
+            }
             if (urlMode === "wallpaper") {
-                if (urlParams.get("w")) wpPresetW = parseInt(urlParams.get("w")) || 1920;
-                if (urlParams.get("h")) wpPresetH = parseInt(urlParams.get("h")) || 1080;
+                if (urlParams.get("w")) wpPresetW = parseInt(urlParams.get("w"), 10) || 1920;
+                if (urlParams.get("h")) wpPresetH = parseInt(urlParams.get("h"), 10) || 1080;
                 if (urlParams.get("wstyle")) wpStyle = urlParams.get("wstyle");
                 if (urlParams.get("vig") && vignetteEl) {
                     vignetteEl.value = urlParams.get("vig");
                     if (vignetteLabel) vignetteLabel.textContent = Math.round(vignetteEl.value * 100) + "%";
                 }
+                document.querySelectorAll(".preset-btn").forEach(function (b) {
+                    b.classList.toggle("active", parseInt(b.dataset.w, 10) === wpPresetW && parseInt(b.dataset.h, 10) === wpPresetH);
+                });
+                document.querySelectorAll(".style-btn").forEach(function (b) {
+                    b.classList.toggle("active", b.dataset.style === wpStyle);
+                });
                 var szInfo = document.getElementById("wpSizeInfo");
                 if (szInfo) szInfo.textContent = wpPresetW + " × " + wpPresetH;
             }
         }
+    }
+
+    var parsedUrlTc = urlTc ? parseThreadCount(urlTc) : null;
+    if (parsedUrlTc) {
+        applyUrlCommonParams();
+        currentTokens = parsedUrlTc;
+        if (urlSeed) {
+            currentSeedText = urlSeed.trim();
+            if (seedInput) seedInput.value = currentSeedText;
+        }
         if (tcInput) tcInput.value = settToTCString(currentTokens);
         rebuildPatterns();
+        var seedBadge = document.getElementById("seedWordBadge");
+        if (seedBadge) {
+            var matchedName = findClanByTokens(currentTokens);
+            if (currentSeedText && !matchedName) {
+                seedBadge.textContent = "По слову: «" + currentSeedText + "»";
+                seedBadge.style.display = "block";
+            } else {
+                seedBadge.style.display = "none";
+            }
+        }
         setLoading(true);
         setTimeout(function () {
             doRender();
@@ -1377,9 +1425,12 @@
             addToHistory(currentTokens, currentHistorical);
             setLoading(false);
         }, 10);
+    } else if (urlSeed) {
+        applyUrlCommonParams();
+        if (seedInput) seedInput.value = urlSeed;
+        generateBySeed(urlSeed);
     } else if (history.length > 0) {
         var last = history[0];
-
         currentTokens = deepCopyTokens(last.tokens);
         currentHistorical = last.historical;
         currentSize = last.size || 768;
@@ -1387,9 +1438,7 @@
         if (sizeEl) sizeEl.value = currentSize;
         if (sizeLabel) sizeLabel.textContent = currentSize;
         if (toneEl) toneEl.value = last.historical ? "historical" : "any";
-
         rebuildPatterns();
-
         setLoading(true);
         setTimeout(function () {
             doRender();
